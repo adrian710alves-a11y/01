@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a0a2e">
+<title>Código do Desejo — Quiz Personalizado</title>
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --primary: #c2185b;
+  --primary-light: #f06292;
+  --secondary: #7b1fa2;
+  --accent: #ff6f00;
+  --accent-warm: #ffb300;
+  --dark: #0d0618;
+  --dark2: #1a0a2e;
+  --dark3: #26103f;
+  --surface: #1e0d33;
+  --surface2: #2a1545;
+  --text: #f5e6ff;
+  --text2: #c9a8e0;
+  --text3: #8a6ba8;
+  --white: #fff;
+  --success: #26c485;
+  --border: rgba(194,24,91,0.25);
+  --border2: rgba(123,31,162,0.3);
+  --glow: 0 0 24px rgba(194,24,91,0.35);
+  --glow2: 0 0 40px rgba(123,31,162,0.3);
+  --radius: 16px;
+  --radius-btn: 50px;
+  --transition: 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  --font-display: 'Georgia', 'Times New Roman', serif;
+  --font-body: 'Trebuchet MS', 'Segoe UI', sans-serif;
+}
+html { scroll-behavior: smooth; font-size: 16px; }
+body {
+  font-family: var(--font-body);
+  background: var(--dark);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; display: block; }
+button { cursor: pointer; border: none; background: none; font: inherit; }
+
+/* ===== ANIMATED BACKGROUND ===== */
+#bg-canvas {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background: radial-gradient(ellipse at 20% 20%, #2a0a3e 0%, #0d0618 50%, #1a061f 100%);
+}
+.bg-orb {
+  position: fixed; border-radius: 50%; filter: blur(80px);
+  pointer-events: none; z-index: 0; animation: orbFloat 12s ease-in-out infinite;
+}
+.orb1 { width: 400px; height: 400px; background: rgba(194,24,91,0.15); top: -100px; left: -100px; animation-delay: 0s; }
+.orb2 { width: 350px; height: 350px; background: rgba(123,31,162,0.12); bottom: -80px; right: -80px; animation-delay: -5s; }
+.orb3 { width: 250px; height: 250px; background: rgba(255,111,0,0.08); top: 40%; left: 60%; animation-delay: -8s; }
+@keyframes orbFloat {
+  0%,100% { transform: translate(0,0) scale(1); }
+  33% { transform: translate(30px,-20px) scale(1.05); }
+  66% { transform: translate(-20px,15px) scale(0.95); }
+}
+
+/* ===== MAIN WRAPPER ===== */
+#quiz-wrapper {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  max-width: 500px; margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* ===== HEADER ===== */
+#quiz-header {
+  position: sticky; top: 0; z-index: 100;
+  padding: 12px 0 8px;
+  background: linear-gradient(to bottom, rgba(13,6,24,0.98) 80%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.header-inner { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.brand {
+  font-family: var(--font-display);
+  font-size: 18px; font-weight: 700; letter-spacing: 0.5px;
+  background: linear-gradient(135deg, var(--primary-light), var(--accent-warm));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  white-space: nowrap;
+}
+.brand span { font-style: italic; }
+
+/* Sound toggle */
+#sound-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; flex-shrink: 0;
+  transition: background 0.2s;
+}
+#sound-btn:hover { background: var(--surface2); }
+
+/* Progress bar */
+#progress-wrap { margin-top: 8px; }
+.progress-labels { display: flex; justify-content: space-between; margin-bottom: 5px; }
+.progress-label { font-size: 11px; color: var(--text3); font-family: var(--font-body); }
+.progress-pct { font-size: 11px; color: var(--primary-light); font-weight: 700; }
+#progress-bar-bg {
+  height: 5px; background: rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden;
+}
+#progress-bar-fill {
+  height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent));
+  border-radius: 10px; width: 0%;
+  transition: width 0.5s ease; box-shadow: 0 0 10px rgba(194,24,91,0.5);
+}
+.step-dots { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+.step-dot {
+  height: 3px; flex: 1; border-radius: 10px;
+  background: rgba(255,255,255,0.1); transition: background 0.4s;
+  min-width: 8px;
+}
+.step-dot.active { background: var(--primary-light); }
+.step-dot.done { background: linear-gradient(90deg, var(--primary), var(--secondary)); }
+
+/* ===== STAGE ===== */
+#stage {
+  flex: 1; display: flex; align-items: flex-start; padding: 20px 0 100px;
+}
+.step {
+  width: 100%; animation: stepIn 0.4s ease forwards;
+  display: none;
+}
+.step.active { display: block; }
+@keyframes stepIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes stepOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-20px); }
+}
+
+/* ===== QUESTION LAYOUT ===== */
+.q-label {
+  font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--primary-light); margin-bottom: 10px; font-weight: 700;
+}
+.q-title {
+  font-family: var(--font-display);
+  font-size: clamp(20px, 5vw, 26px);
+  font-weight: 700; line-height: 1.3; color: var(--white);
+  margin-bottom: 8px;
+}
+.q-sub {
+  font-size: 13px; color: var(--text2); line-height: 1.5;
+  margin-bottom: 20px; font-style: italic;
+}
+
+/* ===== OPTIONS ===== */
+.options-grid { display: flex; flex-direction: column; gap: 10px; }
+.option-card {
+  position: relative; display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px; border-radius: var(--radius);
+  background: var(--surface); border: 1.5px solid var(--border);
+  cursor: pointer; text-align: left; width: 100%;
+  transition: all 0.25s ease; user-select: none;
+  -webkit-tap-highlight-color: transparent; min-height: 56px;
+}
+.option-card:hover, .option-card:focus-visible {
+  border-color: var(--primary); background: var(--surface2);
+  box-shadow: var(--glow);
+}
+.option-card.selected {
+  border-color: var(--primary); background: rgba(194,24,91,0.15);
+  box-shadow: var(--glow);
+}
+.option-card.selected::after {
+  content: '✓'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  width: 22px; height: 22px; border-radius: 50%; background: var(--primary);
+  color: #fff; font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.option-icon {
+  width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.option-img {
+  width: 44px; height: 44px; border-radius: 10px;
+  object-fit: cover; flex-shrink: 0;
+}
+.option-text { flex: 1; }
+.option-text strong { font-size: 15px; color: var(--white); font-weight: 600; display: block; line-height: 1.3; }
+.option-text span { font-size: 12px; color: var(--text2); }
+
+/* Multiple choice badge */
+.option-card.multi-mode .option-check {
+  width: 22px; height: 22px; border-radius: 6px;
+  border: 2px solid var(--border); flex-shrink: 0; margin-left: auto;
+  display: flex; align-items: center; justify-content: center; font-size: 12px;
+  transition: all 0.2s;
+}
+.option-card.multi-mode.selected .option-check {
+  background: var(--primary); border-color: var(--primary); color: #fff;
+}
+
+/* ===== CONTINUE BUTTON ===== */
+.btn-continue {
+  width: 100%; padding: 17px; border-radius: var(--radius-btn);
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: #fff; font-size: 16px; font-weight: 800; letter-spacing: 0.5px;
+  text-transform: uppercase; box-shadow: 0 8px 30px rgba(194,24,91,0.4);
+  transition: all 0.25s ease; margin-top: 16px;
+  position: relative; overflow: hidden;
+}
+.btn-continue::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+}
+.btn-continue:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(194,24,91,0.55); }
+.btn-continue:active { transform: scale(0.97); }
+.btn-continue:disabled { opacity: 0.4; pointer-events: none; }
+.btn-continue-wrap { margin-top: 4px; }
+
+/* ===== BACK BUTTON ===== */
+#back-btn {
+  display: flex; align-items: center; gap: 6px; padding: 8px 0;
+  font-size: 13px; color: var(--text3); margin-bottom: 4px;
+  transition: color 0.2s; min-height: 44px;
+}
+#back-btn:hover { color: var(--text2); }
+#back-btn svg { width: 16px; height: 16px; }
+
+/* ===== NOTIFICATION / ALERT ===== */
+.notification {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 14px 16px; border-radius: var(--radius);
+  margin-bottom: 16px; font-size: 13px; line-height: 1.5;
+}
+.notification.info { background: rgba(123,31,162,0.2); border: 1px solid rgba(123,31,162,0.4); color: var(--text2); }
+.notification.alert { background: rgba(255,111,0,0.15); border: 1px solid rgba(255,111,0,0.35); color: #ffd180; }
+.notification.success { background: rgba(38,196,133,0.15); border: 1px solid rgba(38,196,133,0.35); color: #80ffc8; }
+.notification-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+
+/* ===== COMPATIBILITY BADGE ===== */
+.compat-badge {
+  text-align: center; padding: 20px; border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(194,24,91,0.15), rgba(123,31,162,0.15));
+  border: 1px solid var(--border); margin-bottom: 20px;
+}
+.compat-pct {
+  font-family: var(--font-display); font-size: 56px; font-weight: 700; line-height: 1;
+  background: linear-gradient(135deg, var(--primary-light), var(--accent-warm));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.compat-label { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+/* ===== TRANSITION / MILESTONE SCREENS ===== */
+.milestone-screen { text-align: center; padding: 20px 0; }
+.milestone-icon { font-size: 64px; margin: 0 auto 16px; }
+.milestone-title {
+  font-family: var(--font-display); font-size: 24px; font-weight: 700;
+  color: var(--white); margin-bottom: 10px; line-height: 1.3;
+}
+.milestone-subtitle { font-size: 15px; color: var(--text2); line-height: 1.6; }
+.social-proof {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px;
+  margin: 20px 0; display: flex; align-items: center; gap: 12px;
+}
+.social-proof-faces { font-size: 24px; letter-spacing: -4px; }
+.social-proof-text { font-size: 13px; color: var(--text2); }
+.social-proof-text strong { color: var(--text); font-size: 14px; }
+
+/* ===== INPUT FIELD ===== */
+.input-group { margin-bottom: 12px; }
+.input-label { font-size: 13px; color: var(--text2); margin-bottom: 6px; display: block; }
+.input-field {
+  width: 100%; padding: 15px 16px; border-radius: var(--radius);
+  background: var(--surface); border: 1.5px solid var(--border);
+  color: var(--white); font-size: 16px; font-family: var(--font-body);
+  outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  -webkit-appearance: none;
+}
+.input-field::placeholder { color: var(--text3); }
+.input-field:focus { border-color: var(--primary); box-shadow: var(--glow); }
+.input-field.tel { letter-spacing: 1px; }
+select.input-field { appearance: none; }
+
+/* ===== TIMER ===== */
+.timer-wrap {
+  display: flex; align-items: center; gap: 8px; justify-content: center;
+  margin: 16px 0; padding: 12px 20px; border-radius: var(--radius);
+  background: rgba(255,111,0,0.1); border: 1px solid rgba(255,111,0,0.3);
+}
+.timer-icon { font-size: 20px; animation: pulse 1s infinite; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+.timer-text { font-size: 14px; color: #ffd180; }
+.timer-count { font-size: 18px; font-weight: 800; color: #ff6f00; font-variant-numeric: tabular-nums; }
+
+/* ===== LEVEL INDICATOR ===== */
+.level-indicator { margin: 16px 0; }
+.level-bars { display: flex; gap: 4px; margin-top: 8px; }
+.level-bar { height: 8px; flex: 1; border-radius: 10px; background: rgba(255,255,255,0.1); transition: background 0.4s; }
+.level-bar.filled { background: linear-gradient(90deg, var(--primary), var(--secondary)); }
+.level-label { font-size: 12px; color: var(--text3); display: flex; justify-content: space-between; margin-top: 5px; }
+
+/* ===== BEFORE/AFTER ===== */
+.before-after {
+  border-radius: var(--radius); overflow: hidden; margin: 16px 0;
+  border: 1px solid var(--border);
+}
+.ba-row { display: grid; grid-template-columns: 1fr 1fr; }
+.ba-col { padding: 16px; }
+.ba-col.before { background: rgba(255,50,50,0.08); border-right: 1px solid var(--border); }
+.ba-col.after { background: rgba(38,196,133,0.08); }
+.ba-tag { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+.ba-col.before .ba-tag { color: #ff6b6b; }
+.ba-col.after .ba-tag { color: var(--success); }
+.ba-items { list-style: none; }
+.ba-items li { font-size: 13px; color: var(--text2); padding: 4px 0; display: flex; align-items: center; gap: 6px; line-height: 1.4; }
+.ba-col.before .ba-items li::before { content: '✗'; color: #ff6b6b; font-size: 12px; flex-shrink: 0; }
+.ba-col.after .ba-items li::before { content: '✓'; color: var(--success); font-size: 12px; flex-shrink: 0; }
+
+/* ===== CAROUSEL ===== */
+.carousel { overflow: hidden; margin: 16px -16px; }
+.carousel-track { display: flex; gap: 12px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.carousel-track::-webkit-scrollbar { display: none; }
+.carousel-card {
+  scroll-snap-align: start; flex-shrink: 0;
+  width: 220px; padding: 16px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--border);
+}
+.carousel-card-icon { font-size: 32px; margin-bottom: 8px; }
+.carousel-card-title { font-size: 14px; font-weight: 700; color: var(--white); margin-bottom: 4px; }
+.carousel-card-desc { font-size: 12px; color: var(--text2); line-height: 1.4; }
+
+/* ===== CHART / METRIC ===== */
+.metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+.metric-card {
+  padding: 14px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--border); text-align: center;
+}
+.metric-val {
+  font-family: var(--font-display); font-size: 32px; font-weight: 700;
+  background: linear-gradient(135deg, var(--primary-light), var(--accent-warm));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.metric-label { font-size: 11px; color: var(--text3); margin-top: 3px; text-transform: uppercase; letter-spacing: 1px; }
+
+/* radial chart */
+.radial-chart { display: flex; justify-content: center; margin: 16px 0; }
+.radial-svg { transform: rotate(-90deg); }
+.radial-bg { fill: none; stroke: rgba(255,255,255,0.06); }
+.radial-fill { fill: none; stroke-linecap: round; stroke: url(#radial-gradient); transition: stroke-dashoffset 1s ease; }
+.radial-label { font-family: var(--font-display); font-size: 28px; font-weight: 700; fill: var(--white); text-anchor: middle; dominant-baseline: middle; transform: rotate(90deg); transform-origin: center; }
+.radial-sub { font-size: 11px; fill: var(--text3); text-anchor: middle; dominant-baseline: middle; transform: rotate(90deg); transform-origin: center; }
+
+/* ===== LOADING SCREEN ===== */
+#loading-screen {
+  display: none; position: fixed; inset: 0; z-index: 200;
+  background: var(--dark); flex-direction: column; align-items: center; justify-content: center;
+  padding: 32px;
+}
+#loading-screen.active { display: flex; }
+.loading-circle {
+  width: 120px; height: 120px; position: relative; margin-bottom: 32px;
+}
+.loading-svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+.loading-bg-circle { fill: none; stroke: rgba(255,255,255,0.06); stroke-width: 8; }
+.loading-fill-circle {
+  fill: none; stroke-width: 8; stroke-linecap: round;
+  stroke: url(#lg1);
+  stroke-dasharray: 330; stroke-dashoffset: 330;
+  transition: stroke-dashoffset 0.5s linear;
+}
+.loading-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 36px; }
+.loading-pct {
+  font-family: var(--font-display); font-size: 52px; font-weight: 700; line-height: 1;
+  background: linear-gradient(135deg, var(--primary-light), var(--accent-warm));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  margin-bottom: 12px;
+}
+.loading-msg { font-size: 16px; color: var(--text2); text-align: center; line-height: 1.5; min-height: 50px; transition: opacity 0.4s; }
+.loading-bar-wrap { width: 100%; max-width: 300px; margin: 20px 0 12px; }
+.loading-bar-bg { height: 4px; background: rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; }
+.loading-bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 10px; width: 0%; transition: width 0.5s linear; }
+.loading-steps { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 300px; }
+.loading-step { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text3); transition: color 0.4s; }
+.loading-step.done { color: var(--success); }
+.loading-step-icon { font-size: 16px; }
+
+/* ===== RESULT SCREEN ===== */
+#result-screen {
+  display: none; position: relative; z-index: 1;
+  padding: 20px 16px 100px; max-width: 500px; margin: 0 auto;
+}
+#result-screen.active { display: block; }
+.result-header { text-align: center; padding: 24px 0 16px; }
+.result-emoji { font-size: 56px; margin-bottom: 12px; }
+.result-title {
+  font-family: var(--font-display); font-size: clamp(22px, 6vw, 30px);
+  font-weight: 700; color: var(--white); line-height: 1.3; margin-bottom: 8px;
+}
+.result-title span {
+  background: linear-gradient(135deg, var(--primary-light), var(--accent-warm));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.result-subtitle { font-size: 15px; color: var(--text2); line-height: 1.6; }
+.result-score-wrap { text-align: center; margin: 24px 0; }
+.result-score-ring { display: inline-block; position: relative; }
+.score-number { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); }
+.score-val {
+  font-family: var(--font-display); font-size: 42px; font-weight: 700;
+  background: linear-gradient(135deg, var(--primary-light), var(--accent-warm));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  line-height: 1;
+}
+.score-pct { font-size: 14px; color: var(--text3); }
+.result-profile {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px; margin: 16px 0;
+}
+.result-profile h3 { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 14px; }
+.profile-items { display: flex; flex-direction: column; gap: 10px; }
+.profile-item { display: flex; align-items: center; gap: 12px; }
+.profile-item-icon { font-size: 20px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: rgba(255,255,255,0.05); flex-shrink: 0; }
+.profile-item-text strong { font-size: 13px; color: var(--text3); font-weight: 600; display: block; }
+.profile-item-text span { font-size: 15px; color: var(--white); }
+.result-benefits {
+  margin: 16px 0;
+}
+.result-benefit {
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.result-benefit:last-child { border-bottom: none; }
+.benefit-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
+.benefit-text strong { font-size: 15px; color: var(--white); display: block; margin-bottom: 2px; }
+.benefit-text span { font-size: 13px; color: var(--text2); line-height: 1.4; }
+.social-proof-result {
+  text-align: center; padding: 16px; border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(38,196,133,0.1), rgba(38,196,133,0.05));
+  border: 1px solid rgba(38,196,133,0.25); margin: 16px 0;
+}
+.social-faces { font-size: 28px; letter-spacing: -6px; margin-bottom: 8px; }
+.social-text { font-size: 14px; color: var(--text2); }
+.social-text strong { color: var(--success); }
+.cta-wrap { margin: 24px 0; }
+.countdown-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 16px; background: rgba(255,111,0,0.1); border: 1px solid rgba(255,111,0,0.3);
+  border-radius: var(--radius-btn); margin-bottom: 12px; justify-content: center;
+}
+.countdown-text { font-size: 13px; color: #ffd180; }
+.countdown-num { font-weight: 800; color: #ff6f00; font-size: 16px; }
+.btn-cta {
+  width: 100%; padding: 20px; border-radius: var(--radius-btn);
+  background: linear-gradient(135deg, #ff6f00, var(--primary));
+  color: #fff; font-size: 17px; font-weight: 900; letter-spacing: 0.5px;
+  text-transform: uppercase; box-shadow: 0 12px 40px rgba(255,111,0,0.45);
+  transition: all 0.25s ease; position: relative; overflow: hidden;
+  animation: ctaPulse 2s ease-in-out infinite;
+}
+.btn-cta::before {
+  content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent 50%);
+  animation: shimmer 2s infinite;
+}
+@keyframes shimmer { 0% { transform: translateX(-100%) rotate(45deg); } 100% { transform: translateX(100%) rotate(45deg); } }
+@keyframes ctaPulse { 0%,100% { box-shadow: 0 12px 40px rgba(255,111,0,0.45); } 50% { box-shadow: 0 16px 60px rgba(255,111,0,0.65), 0 0 30px rgba(194,24,91,0.3); } }
+.btn-cta:active { transform: scale(0.97); }
+.guarantee {
+  text-align: center; margin-top: 14px; font-size: 12px; color: var(--text3);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.guarantee .g-badge { font-size: 20px; }
+
+/* ===== CONFETTI ===== */
+.confetti-piece {
+  position: fixed; width: 8px; height: 8px; border-radius: 2px;
+  pointer-events: none; z-index: 999;
+  animation: confettiFall linear forwards;
+}
+@keyframes confettiFall {
+  0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+/* ===== FOOTER DISCLAIMER ===== */
+#quiz-footer {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+  padding: 8px 16px; text-align: center;
+  background: linear-gradient(to top, rgba(13,6,24,0.98) 80%, transparent);
+  font-size: 10px; color: var(--text3); line-height: 1.4;
+}
+
+/* ===== TYPING ANIMATION ===== */
+.typing-text { display: inline-block; }
+.typing-cursor { display: inline-block; width: 2px; height: 1em; background: var(--primary-light); vertical-align: middle; animation: blink 0.7s infinite; }
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+
+/* ===== BEFORE/AFTER SLIDER ===== */
+.ba-slider-wrap { position: relative; overflow: hidden; border-radius: var(--radius); margin: 16px 0; height: 200px; background: var(--surface); border: 1px solid var(--border); user-select: none; }
+.ba-slider-before, .ba-slider-after { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.ba-slider-after { clip-path: inset(0 50% 0 0); background: linear-gradient(135deg, rgba(38,196,133,0.1), rgba(123,31,162,0.1)); }
+.ba-slider-before { background: linear-gradient(135deg, rgba(255,100,100,0.1), rgba(100,50,50,0.1)); }
+.ba-slider-before-content, .ba-slider-after-content { text-align: center; padding: 16px; }
+.ba-slider-handle { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--white); left: 50%; transform: translateX(-50%); cursor: ew-resize; }
+.ba-slider-handle::before { content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 36px; height: 36px; border-radius: 50%; background: var(--white); box-shadow: 0 2px 12px rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; }
+.ba-slider-handle::after { content: '⟺'; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 14px; color: var(--dark); line-height: 1; pointer-events: none; }
+
+/* ===== MEDIA QUERIES ===== */
+@media (min-width: 500px) {
+  #quiz-wrapper { padding: 0 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<!-- Animated background -->
+<div id="bg-canvas"></div>
+<div class="bg-orb orb1"></div>
+<div class="bg-orb orb2"></div>
+<div class="bg-orb orb3"></div>
+
+<!-- SVG defs for gradients -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c2185b"/>
+      <stop offset="100%" stop-color="#ff6f00"/>
+    </linearGradient>
+    <linearGradient id="radial-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c2185b"/>
+      <stop offset="100%" stop-color="#ffb300"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<!-- LOADING SCREEN -->
+<div id="loading-screen" role="dialog" aria-label="Analisando suas respostas">
+  <div class="loading-circle">
+    <svg class="loading-svg" viewBox="0 0 120 120">
+      <circle class="loading-bg-circle" cx="60" cy="60" r="52"/>
+      <circle class="loading-fill-circle" id="loading-circle-fill" cx="60" cy="60" r="52"/>
+    </svg>
+    <div class="loading-icon" id="loading-icon">🔍</div>
+  </div>
+  <div class="loading-pct" id="loading-pct">0%</div>
+  <div class="loading-bar-wrap">
+    <div class="loading-bar-bg"><div class="loading-bar-fill" id="loading-bar"></div></div>
+  </div>
+  <div class="loading-msg" id="loading-msg">Analisando suas respostas…</div>
+  <div class="loading-steps" id="loading-steps">
+    <div class="loading-step" id="lstep0"><span class="loading-step-icon">🔍</span> Analisando suas respostas</div>
+    <div class="loading-step" id="lstep1"><span class="loading-step-icon">💾</span> Cruzando dados do seu perfil</div>
+    <div class="loading-step" id="lstep2"><span class="loading-step-icon">🧬</span> Identificando seu padrão emocional</div>
+    <div class="loading-step" id="lstep3"><span class="loading-step-icon">📐</span> Calculando seu protocolo ideal</div>
+    <div class="loading-step" id="lstep4"><span class="loading-step-icon">✅</span> Diagnóstico pronto!</div>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="result-screen" aria-label="Seu diagnóstico personalizado">
+  <div class="result-header">
+    <div class="result-emoji">💕</div>
+    <div class="result-title">
+      <span id="result-name-title">Seu diagnóstico</span> está pronto
+    </div>
+    <div class="result-subtitle" id="result-subtitle">Com base nas suas respostas, identificamos exatamente o que está acontecendo com o desejo dele — e como despertar isso de volta.</div>
+  </div>
+
+  <div class="result-score-wrap">
+    <div class="result-score-ring">
+      <svg width="160" height="160" viewBox="0 0 160 160" class="loading-svg">
+        <defs>
+          <linearGradient id="score-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#f06292"/>
+            <stop offset="100%" stop-color="#ffb300"/>
+          </linearGradient>
+        </defs>
+        <circle cx="80" cy="80" r="68" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="10"/>
+        <circle id="score-ring" cx="80" cy="80" r="68" fill="none" stroke="url(#score-grad)" stroke-width="10" stroke-linecap="round"
+          stroke-dasharray="427" stroke-dashoffset="427"/>
+      </svg>
+      <div class="score-number">
+        <div class="score-val" id="score-display">0%</div>
+        <div class="score-pct">compatibilidade</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="result-profile">
+    <h3>📋 Seu Perfil</h3>
+    <div class="profile-items" id="profile-items"></div>
+  </div>
+
+  <div class="result-benefits" id="result-benefits"></div>
+
+  <div class="before-after">
+    <div class="ba-row">
+      <div class="ba-col before">
+        <div class="ba-tag">Agora</div>
+        <ul class="ba-items" id="ba-before"></ul>
+      </div>
+      <div class="ba-col after">
+        <div class="ba-tag">Em 30 dias</div>
+        <ul class="ba-items" id="ba-after"></ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="social-proof-result">
+    <div class="social-faces">👩‍🦰👩👩‍🦱👩‍🦳👩‍🦲</div>
+    <div class="social-text">
+      <strong>12.847 mulheres</strong> com o mesmo perfil que o seu já transformaram o relacionamento com o Código do Desejo
+    </div>
+  </div>
+
+  <div class="cta-wrap">
+    <div class="countdown-bar">
+      <span>⏰</span>
+      <span class="countdown-text">Sua oferta expira em</span>
+      <span class="countdown-num" id="countdown-timer">14:59</span>
+    </div>
+    <button class="btn-cta" id="btn-cta" aria-label="Acessar protocolo completo">
+      QUERO MEU PLANO PERSONALIZADO →
+    </button>
+    <div class="guarantee">
+      <span class="g-badge">🛡️</span>
+      <span>Garantia de 90 dias — Se não funcionar, devolvemos 100% do seu investimento</span>
+    </div>
+  </div>
+
+  <div id="quiz-footer-result" style="padding: 16px; text-align: center; font-size: 10px; color: var(--text3); margin-top: 8px;">
+    Este quiz tem caráter informativo e não substitui orientação médica ou psicológica profissional. Resultados podem variar.
+  </div>
+</div>
+
+<!-- MAIN QUIZ WRAPPER -->
+<div id="quiz-wrapper">
+  <header id="quiz-header">
+    <div class="header-inner">
+      <button id="back-btn" aria-label="Voltar etapa anterior" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        Voltar
+      </button>
+      <div class="brand"><span>Código</span> do Desejo</div>
+      <button id="sound-btn" aria-label="Ativar/desativar sons">🔊</button>
+    </div>
+    <div id="progress-wrap">
+      <div class="progress-labels">
+        <span class="progress-label" id="step-label">Etapa 1 de 22</span>
+        <span class="progress-pct" id="pct-label">0%</span>
+      </div>
+      <div id="progress-bar-bg"><div id="progress-bar-fill"></div></div>
+    </div>
+  </header>
+
+  <main id="stage" role="main">
+
+    <!-- STEP 1: Idade -->
+    <div class="step active" data-step="1" id="step-1">
+      <div class="q-label">Bloco 1 · Conexão Inicial</div>
+      <div class="q-title">Qual é a sua faixa de idade?</div>
+      <div class="q-sub">Sua resposta vai calibrar o diagnóstico para o seu momento de vida.</div>
+      <div class="options-grid" role="radiogroup" aria-label="Faixa de idade">
+        <button class="option-card" data-val="18-29" onclick="selectSingle(this,'age')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🌸</div>
+          <div class="option-text"><strong>18 a 29 anos</strong></div>
+        </button>
+        <button class="option-card" data-val="30-39" onclick="selectSingle(this,'age')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">✨</div>
+          <div class="option-text"><strong>30 a 39 anos</strong></div>
+        </button>
+        <button class="option-card" data-val="40-49" onclick="selectSingle(this,'age')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">💎</div>
+          <div class="option-text"><strong>40 a 49 anos</strong></div>
+        </button>
+        <button class="option-card" data-val="50+" onclick="selectSingle(this,'age')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🌹</div>
+          <div class="option-text"><strong>50 anos ou mais</strong></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Estado civil -->
+    <div class="step" data-step="2" id="step-2">
+      <div class="q-label">Bloco 1 · Conexão Inicial</div>
+      <div class="q-title">Qual é o seu estado civil atual?</div>
+      <div class="q-sub">Sua resposta vai personalizar as técnicas que você vai receber.</div>
+      <div class="options-grid" role="radiogroup" aria-label="Estado civil">
+        <button class="option-card" data-val="casada" onclick="selectSingle(this,'marital')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">💍</div>
+          <div class="option-text"><strong>Casada</strong></div>
+        </button>
+        <button class="option-card" data-val="serio" onclick="selectSingle(this,'marital')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">💑</div>
+          <div class="option-text"><strong>Em relacionamento sério</strong></div>
+        </button>
+        <button class="option-card" data-val="namorando" onclick="selectSingle(this,'marital')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🌷</div>
+          <div class="option-text"><strong>Namorando há pouco tempo</strong></div>
+        </button>
+        <button class="option-card" data-val="solteira" onclick="selectSingle(this,'marital')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🔍</div>
+          <div class="option-text"><strong>Solteira buscando alguém</strong></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 3: Conexão -->
+    <div class="step" data-step="3" id="step-3">
+      <div class="q-label">Bloco 1 · Conexão Inicial</div>
+      <div class="q-title">Como você descreveria a conexão com o seu parceiro hoje?</div>
+      <div class="q-sub">Isso vai nos dizer qual parte do protocolo ativar primeiro no seu caso.</div>
+      <div class="options-grid" role="radiogroup" aria-label="Nível de conexão">
+        <button class="option-card" data-val="otima" onclick="selectSingle(this,'connection')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🔥</div>
+          <div class="option-text"><strong>Ótima, mas poderia ser mais intensa</strong></div>
+        </button>
+        <button class="option-card" data-val="esfriou" onclick="selectSingle(this,'connection')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🧊</div>
+          <div class="option-text"><strong>Boa no dia a dia, mas esfriou no quarto</strong></div>
+        </button>
+        <button class="option-card" data-val="distante" onclick="selectSingle(this,'connection')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🚶</div>
+          <div class="option-text"><strong>Ele parece distante e desconectado</strong></div>
+        </button>
+        <button class="option-card" data-val="perdendo" onclick="selectSingle(this,'connection')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">💔</div>
+          <div class="option-text"><strong>Sinto que estou perdendo ele para algo que não consigo ver</strong></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 4: Tempo de distância -->
+    <div class="step" data-step="4" id="step-4">
+      <div class="q-label">Bloco 1 · Conexão Inicial</div>
+      <div class="q-title">Há quanto tempo você sente essa distância?</div>
+      <div class="q-sub">Essa informação é essencial para o seu diagnóstico.</div>
+      <div class="options-grid" role="radiogroup" aria-label="Tempo de distância">
+        <button class="option-card" data-val="menos3" onclick="selectSingle(this,'duration')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">📅</div>
+          <div class="option-text"><strong>Menos de 3 meses</strong></div>
+        </button>
+        <button class="option-card" data-val="3-12" onclick="selectSingle(this,'duration')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🗓️</div>
+          <div class="option-text"><strong>Entre 3 e 12 meses</strong></div>
+        </button>
+        <button class="option-card" data-val="mais1ano" onclick="selectSingle(this,'duration')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">⏳</div>
+          <div class="option-text"><strong>Mais de 1 ano</strong></div>
+        </button>
+        <button class="option-card" data-val="sempre" onclick="selectSingle(this,'duration')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🔄</div>
+          <div class="option-text"><strong>Nunca foi diferente disso</strong></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 5: Bloco bifurcação — pergunta adaptativa por idade -->
+    <div class="step" data-step="5" id="step-5">
+      <div class="q-label">Bloco 2 · Diagnóstico</div>
+      <div class="q-title" id="q5-title">O que mais te preocupa no relacionamento?</div>
+      <div class="q-sub" id="q5-sub">Isso vai identificar a raiz do problema no seu caso.</div>
+      <div class="options-grid" id="q5-options" role="radiogroup" aria-label="Principal preocupação"></div>
+    </div>
+
+    <!-- STEP 6 -->
+    <div class="step" data-step="6" id="step-6">
+      <div class="q-label">Bloco 2 · Diagnóstico</div>
+      <div class="q-title" id="q6-title">Como você se sente em relação ao seu corpo hoje?</div>
+      <div class="q-sub">Isso afeta diretamente como você se apresenta para ele.</div>
+      <div class="options-grid" id="q6-options" role="radiogroup" aria-label="Autoestima corporal"></div>
+    </div>
+
+    <!-- STEP 7: Reforço emocional + Level -->
+    <div class="step" data-step="7" id="step-7">
+      <div class="q-label">Bloco 2 · Diagnóstico</div>
+      <div class="q-title">Qual é o nível de urgência que você sente para resolver isso?</div>
+      <div class="q-sub">Isso calibra a intensidade do seu protocolo.</div>
+
+      <div class="level-indicator" id="urgency-level">
+        <div id="urgency-text" style="font-size:16px;color:var(--text);margin-bottom:8px;font-weight:600;">Selecione abaixo</div>
+        <div class="level-bars" id="urgency-bars">
+          <div class="level-bar"></div><div class="level-bar"></div><div class="level-bar"></div><div class="level-bar"></div><div class="level-bar"></div>
+        </div>
+        <div class="level-label"><span>Baixa</span><span>Crítica</span></div>
+      </div>
+
+      <div class="options-grid" role="radiogroup" aria-label="Nível de urgência">
+        <button class="option-card" data-val="1" onclick="selectUrgency(this,1)" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">😌</div>
+          <div class="option-text"><strong>Quase nenhuma</strong><span>Tenho tempo, não está urgente</span></div>
+        </button>
+        <button class="option-card" data-val="2" onclick="selectUrgency(this,2)" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">😕</div>
+          <div class="option-text"><strong>Moderada</strong><span>Me incomoda mas aguento</span></div>
+        </button>
+        <button class="option-card" data-val="3" onclick="selectUrgency(this,3)" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">😟</div>
+          <div class="option-text"><strong>Alta</strong><span>Preciso mudar isso logo</span></div>
+        </button>
+        <button class="option-card" data-val="4" onclick="selectUrgency(this,4)" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">😰</div>
+          <div class="option-text"><strong>Muito alta</strong><span>Está me consumindo por dentro</span></div>
+        </button>
+        <button class="option-card" data-val="5" onclick="selectUrgency(this,5)" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🚨</div>
+          <div class="option-text"><strong>Crítica — agora</strong><span>Sinto que vou perdê-lo se não agir</span></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 8: Reforço 1 — Compatibilidade -->
+    <div class="step" data-step="8" id="step-8">
+      <div class="milestone-screen">
+        <div class="milestone-icon" aria-hidden="true">🎯</div>
+        <div class="milestone-title">Baseado nas suas respostas…</div>
+        <div class="milestone-subtitle">Identificamos que você tem alta compatibilidade com o Código do Desejo. Continue para receber seu diagnóstico completo.</div>
+      </div>
+      <div class="compat-badge">
+        <div class="compat-pct" id="compat-pct-1">91%</div>
+        <div class="compat-label">de compatibilidade com o método</div>
+      </div>
+      <div class="notification info">
+        <div class="notification-icon" aria-hidden="true">💡</div>
+        <div>Mulheres com o seu perfil relatam resultados em média <strong>dentro de 14 dias</strong> de aplicação do protocolo.</div>
+      </div>
+      <div class="btn-continue-wrap">
+        <button class="btn-continue" onclick="goNext()" aria-label="Continuar para próxima etapa">VER MEU DIAGNÓSTICO COMPLETO →</button>
+      </div>
+    </div>
+
+    <!-- STEP 9: Celular / redes sociais -->
+    <div class="step" data-step="9" id="step-9">
+      <div class="q-label">Bloco 2 · Diagnóstico</div>
+      <div class="q-title">Como ele usa o celular quando está com você?</div>
+      <div class="q-sub">Isso revela o nível de presença emocional dele.</div>
+      <div class="options-grid" role="radiogroup" aria-label="Uso do celular">
+        <button class="option-card" data-val="cel-muito" onclick="selectSingle(this,'phone')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">📱</div>
+          <div class="option-text"><strong>Está sempre no celular</strong><span>É difícil ter atenção total dele</span></div>
+        </button>
+        <button class="option-card" data-val="cel-medio" onclick="selectSingle(this,'phone')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">📲</div>
+          <div class="option-text"><strong>Usa bastante, mas para quando eu peço</strong></div>
+        </button>
+        <button class="option-card" data-val="cel-pouco" onclick="selectSingle(this,'phone')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">✋</div>
+          <div class="option-text"><strong>Usa com moderação</strong></div>
+        </button>
+        <button class="option-card" data-val="cel-nao" onclick="selectSingle(this,'phone')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🚫</div>
+          <div class="option-text"><strong>Não é o celular o problema</strong></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 10: Before/After slider -->
+    <div class="step" data-step="10" id="step-10">
+      <div class="q-label">Bloco 2 · Antes e Depois</div>
+      <div class="q-title">Reconhece esse cenário?</div>
+      <div class="q-sub">Arraste para ver a transformação que outras mulheres viveram.</div>
+
+      <div class="ba-slider-wrap" id="ba-slider" aria-label="Comparação antes e depois">
+        <div class="ba-slider-before">
+          <div class="ba-slider-before-content">
+            <div style="font-size:48px;margin-bottom:8px">😞</div>
+            <div style="font-size:14px;color:#ff6b6b;font-weight:700;margin-bottom:4px">ANTES</div>
+            <div style="font-size:13px;color:var(--text2);line-height:1.4">Ele no celular, você invisível, a cama fria</div>
+          </div>
+        </div>
+        <div class="ba-slider-after" id="ba-after-layer">
+          <div class="ba-slider-after-content">
+            <div style="font-size:48px;margin-bottom:8px">🥰</div>
+            <div style="font-size:14px;color:var(--success);font-weight:700;margin-bottom:4px">DEPOIS</div>
+            <div style="font-size:13px;color:var(--text2);line-height:1.4">Ele presente, conectado, olhando pra você</div>
+          </div>
+        </div>
+        <div class="ba-slider-handle" id="ba-handle" role="slider" aria-label="Arraste para comparar" aria-valuemin="10" aria-valuemax="90" aria-valuenow="50"></div>
+      </div>
+
+      <div class="notification alert">
+        <div class="notification-icon" aria-hidden="true">⚠️</div>
+        <div>Mulheres que <strong>ignoram</strong> essa distância por mais de 6 meses relatam dificuldade 3x maior de reconectar.</div>
+      </div>
+      <div class="btn-continue-wrap">
+        <button class="btn-continue" onclick="goNext()" aria-label="Continuar">ISSO ME REPRESENTA → CONTINUAR</button>
+      </div>
+    </div>
+
+    <!-- STEP 11: Desejo -->
+    <div class="step" data-step="11" id="step-11">
+      <div class="q-label">Bloco 3 · Desejo</div>
+      <div class="q-title">Se você pudesse mudar uma coisa no seu relacionamento agora, o que seria?</div>
+      <div class="q-sub">Isso vai nos dizer qual resultado priorizar no seu protocolo.</div>
+      <div class="options-grid" role="radiogroup" aria-label="O que mudar">
+        <button class="option-card" data-val="olhar" onclick="selectSingle(this,'wish')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">👁️</div>
+          <div class="option-text"><strong>Que ele me olhasse como me olhava no começo</strong></div>
+        </button>
+        <button class="option-card" data-val="celular" onclick="selectSingle(this,'wish')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">📵</div>
+          <div class="option-text"><strong>Que ele parasse com o celular e me visse de verdade</strong></div>
+        </button>
+        <button class="option-card" data-val="intimidade" onclick="selectSingle(this,'wish')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🌙</div>
+          <div class="option-text"><strong>Que a gente voltasse a ter intimidade real</strong></div>
+        </button>
+        <button class="option-card" data-val="desejada" onclick="selectSingle(this,'wish')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">💫</div>
+          <div class="option-text"><strong>Que eu me sentisse desejada, não só amada</strong></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 12: Crença -->
+    <div class="step" data-step="12" id="step-12">
+      <div class="q-label">Bloco 3 · Desejo</div>
+      <div class="q-title">Você acredita que é possível reconquistar o desejo dele sem mudar quem você é?</div>
+      <div class="q-sub">Sua resposta vai determinar qual abordagem do método funciona melhor para você.</div>
+      <div class="options-grid" role="radiogroup" aria-label="Crença">
+        <button class="option-card" data-val="acredito-inicio" onclick="selectSingle(this,'belief')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🌱</div>
+          <div class="option-text"><strong>Acredito, mas não sei por onde começar</strong></div>
+        </button>
+        <button class="option-card" data-val="quero-acreditar" onclick="selectSingle(this,'belief')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🕯️</div>
+          <div class="option-text"><strong>Quero acreditar, mas já tentei muita coisa</strong></div>
+        </button>
+        <button class="option-card" data-val="nao-sei" onclick="selectSingle(this,'belief')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🌫️</div>
+          <div class="option-text"><strong>Honestamente, não sei mais</strong></div>
+        </button>
+        <button class="option-card" data-val="sim-pronta" onclick="selectSingle(this,'belief')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🦋</div>
+          <div class="option-text"><strong>Sim, e estou pronta para aprender</strong></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 13: Múltipla escolha — o que já tentou -->
+    <div class="step" data-step="13" id="step-13">
+      <div class="q-label">Bloco 3 · Desejo</div>
+      <div class="q-title">O que você já tentou para reaproximar vocês?</div>
+      <div class="q-sub">Isso vai nos mostrar o que não está funcionando para o seu caso. Selecione todas que se aplicam.</div>
+      <div class="options-grid" id="tried-options" role="group" aria-label="O que já tentou"></div>
+      <div class="btn-continue-wrap">
+        <button class="btn-continue" id="btn-tried" onclick="continueMulti('tried')" aria-label="Continuar">CONTINUAR →</button>
+      </div>
+    </div>
+
+    <!-- STEP 14: Future pacing -->
+    <div class="step" data-step="14" id="step-14">
+      <div class="q-label">Bloco 3 · Future Pacing</div>
+      <div class="q-title">Imagine que em 30 dias ele volta a te olhar como no começo. Como você se sentiria?</div>
+      <div class="q-sub">Visualize esse momento — isso é exatamente o que o Código do Desejo entrega.</div>
+      <div class="options-grid" role="radiogroup" aria-label="Como se sentiria">
+        <button class="option-card" data-val="aliviada" onclick="selectSingle(this,'feeling30')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">😮‍💨</div>
+          <div class="option-text"><strong>Aliviada. Finalmente eu.</strong></div>
+        </button>
+        <button class="option-card" data-val="completa" onclick="selectSingle(this,'feeling30')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🌸</div>
+          <div class="option-text"><strong>Completa. Era isso que faltava.</strong></div>
+        </button>
+        <button class="option-card" data-val="segura" onclick="selectSingle(this,'feeling30')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🏰</div>
+          <div class="option-text"><strong>Segura. Saberia que não vou perdê-lo.</strong></div>
+        </button>
+        <button class="option-card" data-val="viva" onclick="selectSingle(this,'feeling30')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🦋</div>
+          <div class="option-text"><strong>Viva. Como se voltasse a ser eu mesma.</strong></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 15: Reforço 2 -->
+    <div class="step" data-step="15" id="step-15">
+      <div class="milestone-screen">
+        <div class="milestone-icon" aria-hidden="true">💕</div>
+        <div class="milestone-title">Você não está sozinha.</div>
+        <div class="milestone-subtitle">Milhares de mulheres que responderam exatamente como você mudaram completamente o relacionamento usando o Código do Desejo.</div>
+      </div>
+      <div class="social-proof">
+        <div class="social-proof-faces" aria-hidden="true">👩‍🦱👩👩‍🦰</div>
+        <div class="social-proof-text">
+          <strong>73% das mulheres</strong><br>com seu perfil sentem exatamente o que você descreveu
+        </div>
+      </div>
+      <div class="notification success">
+        <div class="notification-icon" aria-hidden="true">✨</div>
+        <div>Estamos montando <strong>seu protocolo personalizado</strong>. Continue para ver os detalhes do seu plano.</div>
+      </div>
+      <div class="btn-continue-wrap">
+        <button class="btn-continue" onclick="goNext()" aria-label="Continuar">CONTINUAR →</button>
+      </div>
+    </div>
+
+    <!-- STEP 16: Comunicação -->
+    <div class="step" data-step="16" id="step-16">
+      <div class="q-label">Bloco 4 · Personalização</div>
+      <div class="q-title">Como você se comunica naturalmente com ele no dia a dia?</div>
+      <div class="q-sub">Isso vai definir quais técnicas de linguagem funcionam melhor para o seu estilo.</div>
+      <div class="options-grid" role="radiogroup" aria-label="Comunicação">
+        <button class="option-card" data-val="texto" onclick="selectSingle(this,'comm')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">💬</div>
+          <div class="option-text"><strong>Por mensagem mais que pessoalmente</strong></div>
+        </button>
+        <button class="option-card" data-val="pessoal" onclick="selectSingle(this,'comm')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🗣️</div>
+          <div class="option-text"><strong>Preferimos falar pessoalmente</strong></div>
+        </button>
+        <button class="option-card" data-val="pouco" onclick="selectSingle(this,'comm')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">😶</div>
+          <div class="option-text"><strong>Pouco. A gente perdeu o costume de conversar</strong></div>
+        </button>
+        <button class="option-card" data-val="superficial" onclick="selectSingle(this,'comm')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">💭</div>
+          <div class="option-text"><strong>Falamos muito, mas superficialmente</strong></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 17: Timidez na intimidade (toggle-style) -->
+    <div class="step" data-step="17" id="step-17">
+      <div class="q-label">Bloco 4 · Personalização</div>
+      <div class="q-title">Você se considera tímida na intimidade?</div>
+      <div class="q-sub">Suas técnicas serão adaptadas ao seu nível de conforto. Funciona mesmo se você for muito tímida.</div>
+      <div class="options-grid" role="radiogroup" aria-label="Timidez">
+        <button class="option-card" data-val="muito-timida" onclick="selectSingle(this,'shyness')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🙈</div>
+          <div class="option-text"><strong>Sim, tenho muita dificuldade de me soltar</strong></div>
+        </button>
+        <button class="option-card" data-val="um-pouco" onclick="selectSingle(this,'shyness')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">😊</div>
+          <div class="option-text"><strong>Um pouco. Às vezes trava</strong></div>
+        </button>
+        <button class="option-card" data-val="nao-muito" onclick="selectSingle(this,'shyness')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">😏</div>
+          <div class="option-text"><strong>Não muito. Quero só saber o que falar</strong></div>
+        </button>
+        <button class="option-card" data-val="nao-timida" onclick="selectSingle(this,'shyness')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🔥</div>
+          <div class="option-text"><strong>Não, só preciso das palavras certas</strong></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 18: Ciúme (sim/não style) -->
+    <div class="step" data-step="18" id="step-18">
+      <div class="q-label">Bloco 4 · Personalização</div>
+      <div class="q-title">Você já sentiu ciúme de alguém que ele mencionou ou seguiu nas redes?</div>
+      <div class="q-sub">Isso vai ativar um módulo específico do seu protocolo.</div>
+
+      <div class="notification alert" style="margin-bottom:20px">
+        <div class="notification-icon" aria-hidden="true">⚠️</div>
+        <div><strong>Atenção:</strong> Sua resposta pode mudar o módulo ativado no seu diagnóstico.</div>
+      </div>
+
+      <div class="options-grid" role="radiogroup" aria-label="Ciúme">
+        <button class="option-card" data-val="sim-muito" onclick="selectSingle(this,'jealousy')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">😡</div>
+          <div class="option-text"><strong>Sim, isso me incomoda muito</strong></div>
+        </button>
+        <button class="option-card" data-val="sim-ignoro" onclick="selectSingle(this,'jealousy')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">😬</div>
+          <div class="option-text"><strong>Sim, mas tento ignorar</strong></div>
+        </button>
+        <button class="option-card" data-val="ainda-nao" onclick="selectSingle(this,'jealousy')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">😅</div>
+          <div class="option-text"><strong>Não cheguei a esse ponto ainda</strong></div>
+        </button>
+        <button class="option-card" data-val="outro-jeito" onclick="selectSingle(this,'jealousy')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🤔</div>
+          <div class="option-text"><strong>Ele não usa redes, mas me preocupo de outro jeito</strong></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 19: Tempo disponível (slider-style) -->
+    <div class="step" data-step="19" id="step-19">
+      <div class="q-label">Bloco 4 · Personalização</div>
+      <div class="q-title">Quantos minutos por dia você teria disponível para aplicar o método?</div>
+      <div class="q-sub">Vamos montar seu plano com base no tempo real que você tem disponível.</div>
+      <div class="options-grid" role="radiogroup" aria-label="Tempo disponível">
+        <button class="option-card" data-val="menos10" onclick="selectSingle(this,'time')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">⚡</div>
+          <div class="option-text"><strong>Menos de 10 minutos</strong><span>Quero algo super rápido</span></div>
+        </button>
+        <button class="option-card" data-val="10-20" onclick="selectSingle(this,'time')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🕐</div>
+          <div class="option-text"><strong>Entre 10 e 20 minutos</strong><span>Tenho um tempinho no dia</span></div>
+        </button>
+        <button class="option-card" data-val="20-30" onclick="selectSingle(this,'time')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🕙</div>
+          <div class="option-text"><strong>Entre 20 e 30 minutos</strong><span>Consigo me organizar</span></div>
+        </button>
+        <button class="option-card" data-val="livre" onclick="selectSingle(this,'time')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🎯</div>
+          <div class="option-text"><strong>Tenho tempo. Quero resultados rápidos</strong></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 20: Emoção principal -->
+    <div class="step" data-step="20" id="step-20">
+      <div class="q-label">Bloco 4 · Personalização</div>
+      <div class="q-title">Qual dessas frases mais define o que você sente quando pensa nessa situação?</div>
+      <div class="q-sub">Isso define o ponto emocional de partida do seu protocolo.</div>
+      <div class="options-grid" role="radiogroup" aria-label="Emoção principal">
+        <button class="option-card" data-val="medo" onclick="selectSingle(this,'emotion')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">😨</div>
+          <div class="option-text"><strong>Medo de perdê-lo de vez</strong></div>
+        </button>
+        <button class="option-card" data-val="saudade" onclick="selectSingle(this,'emotion')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">💭</div>
+          <div class="option-text"><strong>Saudade de como era antes</strong></div>
+        </button>
+        <button class="option-card" data-val="frustracao" onclick="selectSingle(this,'emotion')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">😤</div>
+          <div class="option-text"><strong>Frustração de fazer tudo e não ser suficiente</strong></div>
+        </button>
+        <button class="option-card" data-val="solidao" onclick="selectSingle(this,'emotion')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🌑</div>
+          <div class="option-text"><strong>Solidão mesmo estando ao lado dele</strong></div>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 21: Coleta de dados -->
+    <div class="step" data-step="21" id="step-21">
+      <div class="q-label">Quase lá!</div>
+      <div class="q-title">Para onde enviar seu diagnóstico personalizado?</div>
+      <div class="q-sub">Preencha abaixo para receber seu protocolo completo gratuitamente.</div>
+      <div class="input-group">
+        <label class="input-label" for="f-name">Seu primeiro nome</label>
+        <input class="input-field" type="text" id="f-name" name="name" placeholder="Ex: Maria" autocomplete="given-name" aria-label="Primeiro nome" oninput="profile.nome=this.value">
+      </div>
+      <div class="input-group">
+        <label class="input-label" for="f-email">Seu melhor e-mail</label>
+        <input class="input-field" type="email" id="f-email" name="email" placeholder="seu@email.com" autocomplete="email" aria-label="E-mail" oninput="profile.email=this.value">
+      </div>
+      <div class="input-group">
+        <label class="input-label" for="f-phone">WhatsApp (opcional)</label>
+        <input class="input-field tel" type="tel" id="f-phone" name="phone" placeholder="(00) 00000-0000" autocomplete="tel" aria-label="WhatsApp" oninput="profile.phone=this.value">
+      </div>
+      <div class="notification info" style="margin-top:12px">
+        <div class="notification-icon" aria-hidden="true">🔒</div>
+        <div>Seus dados são 100% protegidos e nunca serão compartilhados com terceiros.</div>
+      </div>
+      <div class="btn-continue-wrap">
+        <button class="btn-continue" onclick="submitForm()" aria-label="Ver meu diagnóstico">VER MEU DIAGNÓSTICO →</button>
+      </div>
+    </div>
+
+    <!-- STEP 22: Commitment (sim/não) -->
+    <div class="step" data-step="22" id="step-22">
+      <div class="q-label">Última Pergunta</div>
+      <div class="q-title">Você está pronta para aprender algo que pode mudar tudo ainda hoje?</div>
+      <div class="q-sub">Sua resposta confirma o comprometimento que seu plano vai exigir.</div>
+
+      <div class="notification alert" style="margin-bottom:16px">
+        <div class="notification-icon" aria-hidden="true">💎</div>
+        <div>Seu protocolo foi montado. Só falta uma coisa: <strong>sua decisão de agir.</strong></div>
+      </div>
+
+      <div class="options-grid" role="radiogroup" aria-label="Comprometimento">
+        <button class="option-card" data-val="sim" onclick="selectSingle(this,'ready')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">💪</div>
+          <div class="option-text"><strong>Sim. Estou pronta.</strong></div>
+        </button>
+        <button class="option-card" data-val="sim-cetico" onclick="selectSingle(this,'ready')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">🤞</div>
+          <div class="option-text"><strong>Sim, mas com ceticismo. Já tentei muito.</strong></div>
+        </button>
+        <button class="option-card" data-val="ainda-nao" onclick="selectSingle(this,'ready')" aria-pressed="false">
+          <div class="option-icon" aria-hidden="true">⏳</div>
+          <div class="option-text"><strong>Ainda não tenho certeza.</strong></div>
+        </button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Footer disclaimer (quiz) -->
+<footer id="quiz-footer" role="contentinfo">
+  Este quiz tem caráter informativo e não substitui orientação médica ou psicológica profissional.
+</footer>
+
+<script>
+// ===== CONFIGURAÇÕES EDITÁVEIS =====
+const CONFIG = {
+  brandName: "Código do Desejo",
+  ctaUrl: "https://SUA-URL-AQUI.com",
+  ctaText: "QUERO MEU PLANO PERSONALIZADO",
+  colors: { primary: "#c2185b", secondary: "#7b1fa2", accent: "#ff6f00", dark: "#0d0618", light: "#f5e6ff" },
+  sounds: true,
+  haptics: true,
+  expirationHours: 24,
+  loadingDuration: 9000,
+  disclaimer: "Este quiz não substitui orientação médica profissional."
+};
+
+// ===== STATE =====
+let currentStep = 1;
+let history = [];
+let soundOn = true;
+const TOTAL_STEPS = 22;
+
+let profile = {
+  age: '', marital: '', connection: '', duration: '',
+  ageQ: '', bodyQ: '', urgency: 1, phone_use: '',
+  wish: '', belief: '', tried: [], feeling30: '',
+  comm: '', shyness: '', jealousy: '', time: '',
+  emotion: '', ready: '', nome: '', email: '', phone: '',
+  score: 0
+};
+
+// ===== AUDIO =====
+let AudioCtx = null;
+function getAudioCtx() {
+  if (!AudioCtx) AudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return AudioCtx;
+}
+function playTone(freq, duration, type='sine', vol=0.3) {
+  if (!soundOn || !CONFIG.sounds) return;
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = type; osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration/1000);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime + duration/1000);
+  } catch(e) {}
+}
+function playSelect() { playTone(800, 60); }
+function playAdvance() {
+  setTimeout(() => playTone(600, 80), 0);
+  setTimeout(() => playTone(900, 80), 90);
+}
+function playBack() { playTone(400, 80); }
+function playSuccess() {
+  [400,500,600,700].forEach((f,i) => setTimeout(() => playTone(f, 150, 'sine', 0.2), i*60));
+}
+
+// ===== HAPTICS =====
+function vibrate(ms=50) {
+  if (!CONFIG.haptics) return;
+  try { navigator.vibrate && navigator.vibrate(ms); } catch(e) {}
+}
+
+// ===== SOUND TOGGLE =====
+document.getElementById('sound-btn').addEventListener('click', () => {
+  soundOn = !soundOn;
+  document.getElementById('sound-btn').textContent = soundOn ? '🔊' : '🔇';
+  document.getElementById('sound-btn').setAttribute('aria-label', soundOn ? 'Desativar sons' : 'Ativar sons');
+});
+
+// ===== ADAPTIVE Q5 =====
+function setAdaptiveStep5() {
+  const opts5 = {
+    '18-29': [
+      { val:'nova', icon:'👧', text:'Medo de perdê-lo para uma garota mais nova', sub:'Insegurança de idade' },
+      { val:'comunicacao', icon:'💬', text:'Dificuldade de me comunicar sexualmente', sub:'Não sei o que dizer' },
+      { val:'inicio', icon:'🌱', text:'Insegurança no início do relacionamento', sub:'Ainda estamos nos descobrindo' },
+      { val:'atencao', icon:'👀', text:'Ele não presta atenção em mim como antes', sub:'Sinto que sumo do radar' }
+    ],
+    '30-39': [
+      { val:'rotina', icon:'🔄', text:'A rotina matou o desejo', sub:'Paramos de ser amantes' },
+      { val:'celular30', icon:'📱', text:'Ele prefere o celular a mim', sub:'Competindo com uma tela' },
+      { val:'perfeita', icon:'😓', text:'Cansada de tentar ser a mulher perfeita', sub:'Faço tudo e recebo nada' },
+      { val:'distancia30', icon:'🚶', text:'Ele está emocionalmente ausente', sub:'Presente no corpo, ausente na alma' }
+    ],
+    '40-49': [
+      { val:'corpo', icon:'🪞', text:'Mudanças no meu corpo afetaram minha autoestima', sub:'Não me sinto mais atraente' },
+      { val:'desejavel', icon:'💔', text:'Medo de não ser mais desejável', sub:'Ele parou de me olhar como mulher' },
+      { val:'competicao', icon:'📺', text:'Competindo com fantasias ou telas', sub:'A realidade perdeu para o digital' },
+      { val:'vazio', icon:'😶', text:'O relacionamento virou amizade sem chama', sub:'Vivemos como companheiros de casa' }
+    ],
+    '50+': [
+      { val:'amizade', icon:'🤝', text:'Anos de relacionamento que viraram amizade', sub:'Somos parceiros, não amantes' },
+      { val:'melhorpasso', icon:'⌛', text:'Sinto que o melhor já passou', sub:'Saudade do que fomos' },
+      { val:'desejofinal', icon:'🌹', text:'Quero ser desejada de verdade ainda', sub:'Não quero terminar a vida sem isso' },
+      { val:'reconexao', icon:'🕊️', text:'Preciso reconectar antes que seja tarde', sub:'O tempo está passando' }
+    ]
+  };
+  const age = profile.age || '30-39';
+  const options = opts5[age] || opts5['30-39'];
+  const titles = {
+    '18-29': 'O que mais te preocupa nessa fase?',
+    '30-39': 'O que está matando o desejo no seu dia a dia?',
+    '40-49': 'O que mudou que afetou a dinâmica do desejo?',
+    '50+': 'O que você mais quer de volta no relacionamento?'
+  };
+  document.getElementById('q5-title').textContent = titles[age] || titles['30-39'];
+  const container = document.getElementById('q5-options');
+  container.innerHTML = options.map(o => `
+    <button class="option-card" data-val="${o.val}" onclick="selectSingle(this,'ageQ')" aria-pressed="false">
+      <div class="option-icon" aria-hidden="true">${o.icon}</div>
+      <div class="option-text"><strong>${o.text}</strong>${o.sub ? `<span>${o.sub}</span>` : ''}</div>
+    </button>`).join('');
+}
+
+// Q6 adaptive
+function setAdaptiveStep6() {
+  const opts6 = {
+    '18-29': [
+      { val:'insegura', icon:'😟', text:'Insegura — comparo com outras mulheres' },
+      { val:'ok', icon:'🙂', text:'Ok, mas sinto que poderia melhorar' },
+      { val:'bem', icon:'😊', text:'Razoavelmente bem' },
+      { val:'confiante', icon:'💃', text:'Confiante, o problema não é meu corpo' }
+    ],
+    '30-39': [
+      { val:'pos-bebe', icon:'👶', text:'Meu corpo mudou depois da gravidez' },
+      { val:'cansada', icon:'😴', text:'Cansaço e correria afetam como me sinto' },
+      { val:'estavel', icon:'🧘', text:'Estável, mas o desejo caiu' },
+      { val:'bem30', icon:'✨', text:'Bem comigo mesma — o problema é dele' }
+    ],
+    '40-49': [
+      { val:'hormonal', icon:'🌡️', text:'Mudanças hormonais afetaram meu desejo' },
+      { val:'espelho', icon:'🪞', text:'Não gosto mais do que vejo no espelho' },
+      { val:'aceito', icon:'🌺', text:'Aprendi a me aceitar mas ainda há inseguranças' },
+      { val:'confiante40', icon:'💪', text:'Me sinto bem para minha idade' }
+    ],
+    '50+': [
+      { val:'envelh', icon:'⏳', text:'A idade me faz sentir menos desejável' },
+      { val:'saude', icon:'🏥', text:'Questões de saúde afetam como me sinto' },
+      { val:'aceito50', icon:'🌸', text:'Me aceito, mas quero ser vista como mulher' },
+      { val:'livre', icon:'🦅', text:'Livre — sei quem sou, só quero ser desejada' }
+    ]
+  };
+  const age = profile.age || '30-39';
+  const options = opts6[age] || opts6['30-39'];
+  const container = document.getElementById('q6-options');
+  container.innerHTML = options.map(o => `
+    <button class="option-card" data-val="${o.val}" onclick="selectSingle(this,'bodyQ')" aria-pressed="false">
+      <div class="option-icon" aria-hidden="true">${o.icon}</div>
+      <div class="option-text"><strong>${o.text}</strong></div>
+    </button>`).join('');
+}
+
+// TRIED options
+function buildTriedOptions() {
+  const opts = [
+    { val:'conversei', icon:'🗣️', text:'Conversei, mas ele diz que está tudo bem' },
+    { val:'carinhosa', icon:'🤗', text:'Tentei ser mais carinhosa, não adiantou' },
+    { val:'visual', icon:'👗', text:'Comprei roupas novas, mudei o visual' },
+    { val:'nada', icon:'🤷', text:'Não tentei nada ainda, não sei o que fazer' },
+    { val:'terapeuta', icon:'🛋️', text:'Sugeri terapia de casal, ele recusou' },
+    { val:'viagem', icon:'✈️', text:'Tentei criar momentos especiais' }
+  ];
+  const container = document.getElementById('tried-options');
+  container.innerHTML = opts.map(o => `
+    <button class="option-card multi-mode" data-val="${o.val}" data-group="tried" onclick="selectMulti(this,'tried')" aria-pressed="false">
+      <div class="option-icon" aria-hidden="true">${o.icon}</div>
+      <div class="option-text"><strong>${o.text}</strong></div>
+      <div class="option-check" aria-hidden="true"></div>
+    </button>`).join('');
+}
+
+// ===== SINGLE SELECT =====
+function selectSingle(btn, key) {
+  const parent = btn.closest('.options-grid') || btn.parentElement;
+  parent.querySelectorAll('.option-card').forEach(c => {
+    c.classList.remove('selected');
+    c.setAttribute('aria-pressed', 'false');
+  });
+  btn.classList.add('selected');
+  btn.setAttribute('aria-pressed', 'true');
+  profile[key] = btn.dataset.val;
+  playSelect(); vibrate(40);
+  pulse(btn);
+  setTimeout(() => goNext(), 280);
+}
+
+// ===== MULTI SELECT =====
+function selectMulti(btn, key) {
+  btn.classList.toggle('selected');
+  const pressed = btn.classList.contains('selected');
+  btn.setAttribute('aria-pressed', String(pressed));
+  const val = btn.dataset.val;
+  if (pressed) {
+    if (!profile[key].includes(val)) profile[key].push(val);
+    btn.querySelector('.option-check').textContent = '✓';
+  } else {
+    profile[key] = profile[key].filter(v => v !== val);
+    btn.querySelector('.option-check').textContent = '';
+  }
+  playSelect(); vibrate(40);
+}
+
+function continueMulti(key) {
+  if (profile[key].length === 0) {
+    shakeBtn(document.getElementById('btn-tried'));
+    return;
+  }
+  goNext();
+}
+
+// ===== URGENCY =====
+function selectUrgency(btn, level) {
+  document.querySelectorAll('#step-7 .option-card').forEach(c => {
+    c.classList.remove('selected'); c.setAttribute('aria-pressed','false');
+  });
+  btn.classList.add('selected'); btn.setAttribute('aria-pressed','true');
+  profile.urgency = level;
+  const bars = document.querySelectorAll('#urgency-bars .level-bar');
+  bars.forEach((b,i) => b.classList.toggle('filled', i < level));
+  const labels = ['', 'Quase nenhuma', 'Moderada', 'Alta', 'Muito alta', '🚨 Crítica — agora'];
+  document.getElementById('urgency-text').textContent = labels[level];
+  playSelect(); vibrate(40);
+  setTimeout(() => goNext(), 300);
+}
+
+// ===== MICRO-ANIMATIONS =====
+function pulse(el) {
+  el.style.transform = 'scale(1.02)';
+  setTimeout(() => el.style.transform = '', 200);
+}
+function shakeBtn(btn) {
+  btn.style.animation = 'none';
+  btn.offsetHeight;
+  btn.style.animation = 'shake 0.4s ease';
+  setTimeout(() => btn.style.animation = '', 500);
+}
+
+// ===== NAVIGATION =====
+function showStep(n) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById('step-' + n);
+  if (el) { el.classList.add('active'); }
+  updateProgress(n);
+  updateBack(n);
+  saveState();
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function goNext() {
+  playAdvance(); vibrate(50);
+  // Milestone confetti
+  const pct = Math.round((currentStep / TOTAL_STEPS) * 100);
+  if ([25,50,75].includes(Math.round(pct / 25) * 25) && pct > 0) launchConfetti();
+  history.push(currentStep);
+  currentStep++;
+  if (currentStep > TOTAL_STEPS) {
+    startLoading();
+    return;
+  }
+  if (currentStep === 5) setAdaptiveStep5();
+  if (currentStep === 6) setAdaptiveStep6();
+  if (currentStep === 13) buildTriedOptions();
+  showStep(currentStep);
+}
+
+function goBack() {
+  if (history.length === 0) return;
+  playBack();
+  currentStep = history.pop();
+  showStep(currentStep);
+}
+
+function updateProgress(n) {
+  const pct = Math.round(((n - 1) / TOTAL_STEPS) * 100);
+  document.getElementById('progress-bar-fill').style.width = pct + '%';
+  document.getElementById('step-label').textContent = `Etapa ${n} de ${TOTAL_STEPS}`;
+  document.getElementById('pct-label').textContent = pct + '%';
+}
+
+function updateBack(n) {
+  document.getElementById('back-btn').style.display = n > 1 ? 'flex' : 'none';
+}
+
+document.getElementById('back-btn').addEventListener('click', goBack);
+
+// ===== FORM SUBMIT =====
+function submitForm() {
+  const name = document.getElementById('f-name').value.trim();
+  const email = document.getElementById('f-email').value.trim();
+  if (!name) { alert('Por favor, insira seu nome.'); document.getElementById('f-name').focus(); return; }
+  if (!email || !email.includes('@')) { alert('Por favor, insira um e-mail válido.'); document.getElementById('f-email').focus(); return; }
+  profile.nome = name; profile.email = email;
+  goNext();
+}
+
+// ===== BEFORE/AFTER SLIDER =====
+(function() {
+  let dragging = false;
+  const slider = document.getElementById('ba-slider');
+  const handle = document.getElementById('ba-handle');
+  const afterLayer = document.getElementById('ba-after-layer');
+  function setPos(x) {
+    const rect = slider.getBoundingClientRect();
+    let pct = ((x - rect.left) / rect.width) * 100;
+    pct = Math.max(10, Math.min(90, pct));
+    handle.style.left = pct + '%';
+    afterLayer.style.clipPath = `inset(0 ${100-pct}% 0 0)`;
+    handle.setAttribute('aria-valuenow', Math.round(pct));
+  }
+  slider.addEventListener('mousedown', e => { dragging = true; setPos(e.clientX); });
+  window.addEventListener('mousemove', e => { if (dragging) setPos(e.clientX); });
+  window.addEventListener('mouseup', () => dragging = false);
+  slider.addEventListener('touchstart', e => { dragging = true; setPos(e.touches[0].clientX); }, { passive: true });
+  window.addEventListener('touchmove', e => { if (dragging) setPos(e.touches[0].clientX); }, { passive: true });
+  window.addEventListener('touchend', () => dragging = false);
+})();
+
+// ===== LOADING =====
+const loadingMessages = [
+  { icon: '🔍', text: 'Analisando suas respostas…' },
+  { icon: '💾', text: 'Cruzando dados com nosso banco de perfis…' },
+  { icon: '🧬', text: 'Identificando seu padrão emocional…' },
+  { icon: '📐', text: 'Calculando seu protocolo ideal…' },
+  { icon: '✅', text: 'Seu diagnóstico está pronto!' }
+];
+
+function startLoading() {
+  document.getElementById('loading-screen').classList.add('active');
+  document.getElementById('quiz-wrapper').style.display = 'none';
+  document.getElementById('quiz-footer').style.display = 'none';
+  const duration = CONFIG.loadingDuration;
+  let pct = 0;
+  const steps = loadingMessages.length;
+  const stepDuration = duration / steps;
+  const circle = document.getElementById('loading-circle-fill');
+  const circumference = 330;
+  let msgIdx = 0;
+
+  function updateMsg(idx) {
+    if (idx >= loadingMessages.length) return;
+    const msgEl = document.getElementById('loading-msg');
+    const iconEl = document.getElementById('loading-icon');
+    msgEl.style.opacity = 0;
+    setTimeout(() => {
+      msgEl.textContent = loadingMessages[idx].text;
+      iconEl.textContent = loadingMessages[idx].icon;
+      msgEl.style.opacity = 1;
+      document.getElementById('lstep' + idx).classList.add('done');
+    }, 300);
+  }
+
+  updateMsg(0);
+  const interval = setInterval(() => {
+    pct = Math.min(pct + (100 / (duration / 100)), 100);
+    document.getElementById('loading-pct').textContent = Math.round(pct) + '%';
+    document.getElementById('loading-bar').style.width = pct + '%';
+    circle.style.strokeDashoffset = circumference - (circumference * pct / 100);
+
+    const newMsgIdx = Math.floor((pct / 100) * steps);
+    if (newMsgIdx > msgIdx && newMsgIdx < steps) {
+      msgIdx = newMsgIdx;
+      updateMsg(msgIdx);
+    }
+    if (pct >= 100) {
+      clearInterval(interval);
+      playSuccess();
+      launchConfetti();
+      setTimeout(() => showResult(), 600);
+    }
+  }, 100);
+}
+
+// ===== RESULT =====
+function computeScore() {
+  let score = 88;
+  if (profile.urgency >= 4) score += 4;
+  if (profile.belief === 'sim-pronta') score += 3;
+  if (profile.ready === 'sim') score += 3;
+  if (profile.duration === 'mais1ano' || profile.duration === 'sempre') score -= 2;
+  return Math.min(98, Math.max(82, score));
+}
+
+function showResult() {
+  document.getElementById('loading-screen').classList.remove('active');
+  document.getElementById('result-screen').classList.add('active');
+  window.scrollTo({ top: 0 });
+
+  profile.score = computeScore();
+  const name = profile.nome || 'Querida';
+
+  document.getElementById('result-name-title').textContent = name.split(' ')[0] + ', seu diagnóstico';
+
+  // Subtitle
+  const subtitles = {
+    medo: `${name}, identificamos que o medo de perdê-lo está bloqueando sua conexão. O Código do Desejo vai te dar as ferramentas exatas para despertar o que está adormecido nele.`,
+    saudade: `${name}, a saudade de como era antes é o sinal de que o desejo ainda existe. O Código do Desejo vai te mostrar como acessar essa memória e reativá-la.`,
+    frustracao: `${name}, a frustração de dar tudo sem receber é o sinal mais claro de que você precisa de novas ferramentas. O método vai mudar completamente essa dinâmica.`,
+    solidao: `${name}, se sentir solitária ao lado de quem ama é das experiências mais dolorosas. O Código do Desejo foi criado exatamente para quebrar esse silêncio.`
+  };
+  document.getElementById('result-subtitle').textContent = subtitles[profile.emotion] || subtitles['medo'];
+
+  // Score animation
+  const score = profile.score;
+  const ring = document.getElementById('score-ring');
+  const circumference = 427;
+  let current = 0;
+  const counter = setInterval(() => {
+    current = Math.min(current + 2, score);
+    document.getElementById('score-display').textContent = current + '%';
+    ring.style.strokeDashoffset = circumference - (circumference * current / 100);
+    if (current >= score) clearInterval(counter);
+  }, 30);
+
+  // Profile items
+  const ageLabels = { '18-29': '18 a 29 anos', '30-39': '30 a 39 anos', '40-49': '40 a 49 anos', '50+': '50+ anos' };
+  const maritalLabels = { casada: 'Casada', serio: 'Relacionamento sério', namorando: 'Namorando', solteira: 'Solteira' };
+  const durationLabels = { menos3: 'Menos de 3 meses', '3-12': '3 a 12 meses', mais1ano: 'Mais de 1 ano', sempre: 'Sempre foi assim' };
+  const emotionLabels = { medo: 'Medo de perdê-lo', saudade: 'Saudade de como era', frustracao: 'Frustração', solidao: 'Solidão' };
+
+  const profileItems = [
+    { icon: '👩', label: 'Faixa etária', value: ageLabels[profile.age] || profile.age },
+    { icon: '💍', label: 'Situação', value: maritalLabels[profile.marital] || profile.marital },
+    { icon: '⏳', label: 'Tempo de distância', value: durationLabels[profile.duration] || profile.duration },
+    { icon: '💭', label: 'Sentimento principal', value: emotionLabels[profile.emotion] || profile.emotion }
+  ].filter(i => i.value);
+
+  document.getElementById('profile-items').innerHTML = profileItems.map(i => `
+    <div class="profile-item">
+      <div class="profile-item-icon" aria-hidden="true">${i.icon}</div>
+      <div class="profile-item-text"><strong>${i.label}</strong><span>${i.value}</span></div>
+    </div>`).join('');
+
+  // Benefits
+  const benefits = [
+    { icon: '🔥', title: 'Reativar o desejo dele', desc: 'Técnicas específicas para o seu perfil que fazem ele te ver com novos olhos, mesmo anos depois.' },
+    { icon: '💬', title: 'Linguagem que cria conexão', desc: 'As palavras certas para o seu estilo de comunicação que tocam direto na emoção dele.' },
+    { icon: '🌙', title: 'Intimidade real e profunda', desc: 'Protocolo passo a passo para reconstruir a conexão física e emocional de forma natural.' },
+    { icon: '💎', title: 'Autoestima e presença magnética', desc: 'Como se apresentar com confiança para que ele volte a te ver como a mulher que o conquistou.' }
+  ];
+  document.getElementById('result-benefits').innerHTML = benefits.map(b => `
+    <div class="result-benefit">
+      <div class="benefit-icon" aria-hidden="true">${b.icon}</div>
+      <div class="benefit-text"><strong>${b.title}</strong><span>${b.desc}</span></div>
+    </div>`).join('');
+
+  // Before/after
+  const beforeItems = ['Ele no celular, você invisível', 'Conversa superficial e vazia', 'Noites frias e distantes', 'Insegurança constante'];
+  const afterItems = ['Atenção total e presença real', 'Conexão emocional profunda', 'Intimidade de volta ao relacionamento', 'Segurança e confiança'];
+  document.getElementById('ba-before').innerHTML = beforeItems.map(i => `<li>${i}</li>`).join('');
+  document.getElementById('ba-after').innerHTML = afterItems.map(i => `<li>${i}</li>`).join('');
+
+  // CTA button
+  document.getElementById('btn-cta').addEventListener('click', () => {
+    const url = CONFIG.ctaUrl + '?perfil=' + encodeURIComponent(JSON.stringify(profile));
+    window.location.href = url;
+  });
+
+  // Countdown
+  startCountdown(14 * 60 + 59);
+
+  // Save
+  saveState();
+}
+
+function startCountdown(seconds) {
+  const el = document.getElementById('countdown-timer');
+  const interval = setInterval(() => {
+    if (seconds <= 0) { clearInterval(interval); return; }
+    seconds--;
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }, 1000);
+}
+
+// ===== CONFETTI =====
+function launchConfetti() {
+  const colors = ['#c2185b','#f06292','#7b1fa2','#ff6f00','#ffb300','#ffffff'];
+  for (let i = 0; i < 50; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.cssText = `
+        left: ${Math.random()*100}vw;
+        background: ${colors[Math.floor(Math.random()*colors.length)]};
+        animation-duration: ${0.8 + Math.random()*1.5}s;
+        animation-delay: ${Math.random()*0.5}s;
+        transform: rotate(${Math.random()*360}deg);
+        width: ${6 + Math.random()*6}px; height: ${6 + Math.random()*6}px;
+        border-radius: ${Math.random()>0.5 ? '50%' : '2px'};
+      `;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }, i * 30);
+  }
+}
+
+// ===== LOCAL STORAGE =====
+function saveState() {
+  try {
+    const data = { currentStep, history, profile, savedAt: Date.now() };
+    localStorage.setItem('cdq_state', JSON.stringify(data));
+  } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('cdq_state');
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    const age24h = 24 * 60 * 60 * 1000;
+    if (Date.now() - data.savedAt > age24h) { localStorage.removeItem('cdq_state'); return false; }
+    currentStep = data.currentStep || 1;
+    history = data.history || [];
+    Object.assign(profile, data.profile || {});
+    return true;
+  } catch(e) { return false; }
+}
+
+// ===== ADD SHAKE ANIMATION =====
+const style = document.createElement('style');
+style.textContent = `@keyframes shake {
+  0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)}
+}`;
+document.head.appendChild(style);
+
+// ===== INIT =====
+(function init() {
+  if (loadState()) {
+    if (currentStep === 5) setAdaptiveStep5();
+    if (currentStep === 6) setAdaptiveStep6();
+    if (currentStep === 13) buildTriedOptions();
+    if (currentStep > TOTAL_STEPS) { showResult(); return; }
+    showStep(currentStep);
+    // Restore selections
+    restoreSelections();
+  } else {
+    showStep(1);
+  }
+})();
+
+function restoreSelections() {
+  const keyMap = {
+    1: 'age', 2: 'marital', 3: 'connection', 4: 'duration',
+    5: 'ageQ', 6: 'bodyQ', 9: 'phone', 11: 'wish', 12: 'belief',
+    14: 'feeling30', 16: 'comm', 17: 'shyness', 18: 'jealousy',
+    19: 'time', 20: 'emotion', 22: 'ready'
+  };
+  const key = keyMap[currentStep];
+  if (!key || !profile[key]) return;
+  const val = profile[key];
+  const step = document.getElementById('step-' + currentStep);
+  if (!step) return;
+  const btn = step.querySelector(`[data-val="${val}"]`);
+  if (btn) { btn.classList.add('selected'); btn.setAttribute('aria-pressed', 'true'); }
+}
+</script>
+</body>
+</html>
